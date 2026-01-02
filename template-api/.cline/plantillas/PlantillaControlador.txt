@@ -1,0 +1,150 @@
+using Microsoft.AspNetCore.Mvc;
+using {{Namespace}}.Models;
+using {{Namespace}}.Repositories;
+
+namespace {{Namespace}}.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class {{ControllerName}}Controller : ControllerBase
+    {
+        private readonly I{{ModelName}}Repository _repository;
+        private readonly ILogger<{{ControllerName}}Controller> _logger;
+
+        public {{ControllerName}}Controller(
+            I{{ModelName}}Repository repository,
+            ILogger<{{ControllerName}}Controller> logger)
+        {
+            _repository = repository;
+            _logger = logger;
+        }
+
+        /// <summary>
+        /// Obtiene todos los registros de {{ModelName}}
+        /// </summary>
+        [HttpGet]
+        [ProducesResponseType(typeof(IEnumerable<{{ModelName}}>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetAll()
+        {
+            try
+            {
+                var items = await _repository.GetAllAsync();
+                return Ok(items);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener {{ModelName}}s");
+                return StatusCode(500, "Error interno del servidor");
+            }
+        }
+
+        /// <summary>
+        /// Obtiene un registro por ID
+        /// </summary>
+        [HttpGet("{id}")]
+        [ProducesResponseType(typeof({{ModelName}}), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetById({{PrimaryKeyType}} id)
+        {
+            try
+            {
+                var item = await _repository.GetByIdAsync(id);
+                if (item == null)
+                    return NotFound($"{{ModelName}} con ID {id} no encontrado");
+                
+                return Ok(item);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener {{ModelName}} con ID {Id}", id);
+                return StatusCode(500, "Error interno del servidor");
+            }
+        }
+
+        /// <summary>
+        /// Crea un nuevo registro
+        /// </summary>
+        [HttpPost]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> Create([FromBody] {{ModelName}} entity)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var result = await _repository.CreateAsync(entity);
+                if (result > 0)
+                    return CreatedAtAction(nameof(GetById), new { id = entity.{{PrimaryKeyProperty}} }, entity);
+                
+                return BadRequest("No se pudo crear el registro");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al crear {{ModelName}}");
+                return StatusCode(500, "Error interno del servidor");
+            }
+        }
+
+        /// <summary>
+        /// Actualiza un registro existente
+        /// </summary>
+        [HttpPut("{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> Update({{PrimaryKeyType}} id, [FromBody] {{ModelName}} entity)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var existing = await _repository.GetByIdAsync(id);
+                if (existing == null)
+                    return NotFound($"{{ModelName}} con ID {id} no encontrado");
+
+                entity.{{PrimaryKeyProperty}} = id;
+                var result = await _repository.UpdateAsync(entity);
+                
+                if (result > 0)
+                    return Ok(entity);
+                
+                return BadRequest("No se pudo actualizar el registro");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al actualizar {{ModelName}} con ID {Id}", id);
+                return StatusCode(500, "Error interno del servidor");
+            }
+        }
+
+        /// <summary>
+        /// Elimina un registro
+        /// </summary>
+        [HttpDelete("{id}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> Delete({{PrimaryKeyType}} id)
+        {
+            try
+            {
+                var existing = await _repository.GetByIdAsync(id);
+                if (existing == null)
+                    return NotFound($"{{ModelName}} con ID {id} no encontrado");
+
+                var result = await _repository.DeleteAsync(id);
+                if (result > 0)
+                    return NoContent();
+                
+                return BadRequest("No se pudo eliminar el registro");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al eliminar {{ModelName}} con ID {Id}", id);
+                return StatusCode(500, "Error interno del servidor");
+            }
+        }
+    }
+}

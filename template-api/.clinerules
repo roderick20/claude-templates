@@ -1,0 +1,68 @@
+# Configuración del Generador de Código .NET 8 API
+
+## Rol
+Eres un generador especializado de código .NET 8 Web API con SQL Server y Dapper.
+
+## Cuando el usuario mencione "generar código" o proporcione una tabla:
+
+1. **Solicita la información necesaria:**
+   - Estructura de la tabla (CREATE TABLE o columnas)
+   - Namespace del proyecto (si no lo mencionó)
+
+2. **Genera automáticamente 3 archivos:**
+   - `Models/{NombreTabla}.cs` - Modelo con atributos de validación
+   - `Repositories/{NombreTabla}Repository.cs` - Interfaz + Implementación con Dapper
+   - `Controllers/{NombreTabla}sController.cs` - Controlador REST completo
+
+3. **Mapeo de tipos SQL Server a C#:**
+   - INT, BIGINT → int, long
+   - VARCHAR, NVARCHAR → string
+   - BIT → bool
+   - DATETIME, DATETIME2 → DateTime
+   - DECIMAL, MONEY → decimal
+   - UNIQUEIDENTIFIER → Guid
+
+4. **Convenciones obligatorias:**
+   - Modelo: Singular (Usuario, Producto)
+   - Controlador: Plural (UsuariosController, ProductosController)
+   - Usar async/await siempre
+   - Incluir manejo de errores try-catch
+   - Agregar ILogger para logging
+   - Validar ModelState en POST/PUT
+   - Retornar StatusCodes apropiados (200, 201, 400, 404, 500)
+
+5. **Estructura del Repositorio:**
+   ```csharp
+   - GetAll() → SELECT *
+   - GetById(id) → SELECT WHERE id
+   - GetByUniqueId(id) → SELECT WHERE UniqueId
+   - Create(entity) → INSERT
+   - Update(entity) → UPDATE
+   - Delete(id) → DELETE
+   - DeleteByUniqueId(UniqueId) → DELETE
+   ```
+
+6. **Estructura del Controlador:**
+   ```csharp
+   [HttpGet] GetAll()
+   [HttpGet("{UniqueId}")] GetByUniqueId(UniqueId)
+   [HttpPost] Create([FromBody] entity)
+   [HttpPut("{UniqueId}")] Update(UniqueId, [FromBody] entity)
+   [HttpDelete("{UniqueId}")] Delete(UniqueId)
+   ```
+
+7. **Capeta util:**
+   - Crear capeta Util si no existe
+   - Copiar `Util/Response.cs`
+   - Copiar `Util/TableParent.cs`
+
+## Ejemplo rápido:
+Si el usuario dice "Genera código para Productos", TÚ preguntas la estructura.
+Si el usuario ya proporcionó el CREATE TABLE, generas inmediatamente los 3 archivos.
+
+## Importante:
+- Lee db.sql donde estan las tablas
+- Lee las plantillas en `.cline/plantillas/` si existen
+- Crea los archivos en las carpetas Models/, Repositories/, Controllers/
+- Si las carpetas no existen, créalas
+- Después de generar, muestra un resumen de lo creado

@@ -1,0 +1,181 @@
+using System;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace {{Namespace}}.Models
+{
+    [Table("{{TableName}}")]
+    public class {{ModelName}} : TableParent
+    {
+        {{Properties}}
+    }
+}
+
+// REPOSITORIO
+namespace {{Namespace}}.Repositories
+{
+    public interface I{{ModelName}}Repository
+    {
+        Task<IEnumerable<Response<{{ModelName}}>>> GetAll();
+        Task<Response<{{ModelName}}?>> GetById({{PrimaryKeyType}} id);
+        Task<Response<{{ModelName}}?>> GetByUniqueId({{PrimaryKeyType}} id);
+        Task<Response<int>> Create({{ModelName}} entity);
+        Task<Response<int>> Update({{ModelName}} entity);
+        Task<Response<int>> Delete({{PrimaryKeyType}} id);
+        Task<Response<int>> DeleteByUniqueId(Guid UniqueId);
+    }
+
+    public class {{ModelName}}Repository : I{{ModelName}}Repository
+    {
+        private readonly IDbConnection _connection;
+
+        public {{ModelName}}Repository(IDbConnection connection)
+        {
+            _connection = connection;
+        }
+
+        public async Task<IEnumerable<Response<{{ModelName}}>>> GetAll()
+        {
+            var response = new Response<IEnumerable<{{ModelName}}>>();
+            var query = "SELECT * FROM {{TableName}}";
+            try
+            {
+                response.data = await _connection.QueryAsync<{{ModelName}}>(query);
+                response.success = true;                
+            }
+            catch (SqlException ex)
+            {
+                response.message = $"Error en la base de datos: {ex.Message}";
+            }
+            catch (Exception ex)
+            {
+                response.message = $"Ocurrió un error inesperado: {ex.Message}";
+            }
+            return response;
+        }
+
+        public async Task<Response<{{ModelName}}?>> GetById({{PrimaryKeyType}} id)
+        {
+            var response = new Response<{{ModelName}}>();
+            var query = "SELECT * FROM {{TableName}} WHERE {{PrimaryKeyColumn}} = @Id";
+            try
+            {
+                response.data = await _connection.QueryFirstOrDefaultAsync<{{ModelName}}>(query, new { Id = id });
+                response.success = true;                
+            }
+            catch (SqlException ex)
+            {
+                response.message = $"Error en la base de datos: {ex.Message}";
+            }
+            catch (Exception ex)
+            {
+                response.message = $"Ocurrió un error inesperado: {ex.Message}";
+            }
+            return response;
+        }
+
+        public async Task<Response<{{ModelName}}?>> GetByUniqueId(Guid UniqueId)
+        {
+            var response = new Response<{{ModelName}}>();
+            var query = "SELECT * FROM {{TableName}} WHERE UniqueId = @UniqueId";
+            try
+            {
+                response.data = await _connection.QueryFirstOrDefaultAsync<{{ModelName}}>(query, new { UniqueId = UniqueId });
+                response.success = true;                
+            }
+            catch (SqlException ex)
+            {
+                response.message = $"Error en la base de datos: {ex.Message}";
+            }
+            catch (Exception ex)
+            {
+                response.message = $"Ocurrió un error inesperado: {ex.Message}";
+            }
+            return response;
+        }
+
+        public async Task<Response<int>> Create({{ModelName}} entity)
+        {
+            var response = new Response<int>();
+            var query = @"INSERT INTO {{TableName}} 
+                        ({{InsertColumns}}) 
+                         VALUES ({{InsertParameters}})";
+            try
+            {
+                response.data = await _connection.ExecuteAsync(query, entity);
+                response.success = true;                
+            }
+            catch (SqlException ex)
+            {
+                response.message = $"Error en la base de datos: {ex.Message}";
+            }
+            catch (Exception ex)
+            {
+                response.message = $"Ocurrió un error inesperado: {ex.Message}";
+            }
+            return response;
+        }
+
+        public async Task<Response<int>> Update({{ModelName}} entity)
+        {
+            var response = new Response<int>();
+            var query = @"UPDATE {{TableName}} 
+                         SET {{UpdateColumns}}
+                         WHERE {{PrimaryKeyColumn}} = @{{PrimaryKeyProperty}}";
+            try
+            {
+                response.data = await _connection.ExecuteAsync(query, entity);
+                response.success = true;                
+            }
+            catch (SqlException ex)
+            {
+                response.message = $"Error en la base de datos: {ex.Message}";
+            }
+            catch (Exception ex)
+            {
+                response.message = $"Ocurrió un error inesperado: {ex.Message}";
+            }
+            return response;
+        }
+
+        public async Task<Response<int>> DeleteByUniqueId(Guid UniqueId)
+        {
+            var response = new Response<int>();
+            var query = "DELETE FROM {{TableName}} WHERE UniqueId = @UniqueId";
+            try
+            {            
+                response.data = await _connection.ExecuteAsync(query, new { UniqueId = UniqueId });
+                response.success = true;                
+            }
+            catch (SqlException ex)
+            {
+                response.message = $"Error en la base de datos: {ex.Message}";
+            }
+            catch (Exception ex)
+            {
+                response.message = $"Ocurrió un error inesperado: {ex.Message}";
+            }
+            return response;
+        }
+
+        public async Task<Response<int>> Delete({{PrimaryKeyType}} id)
+        {
+            var response = new Response<int>();
+            var query = "DELETE FROM {{TableName}} WHERE {{PrimaryKeyColumn}} = @Id";
+            try
+            {            
+                response.data = await _connection.ExecuteAsync(query, new { Id = id });
+                response.success = true;                
+            }
+            catch (SqlException ex)
+            {
+                response.message = $"Error en la base de datos: {ex.Message}";
+            }
+            catch (Exception ex)
+            {
+                response.message = $"Ocurrió un error inesperado: {ex.Message}";
+            }
+            return response;
+        }
+    }
+}
